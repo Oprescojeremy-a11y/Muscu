@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14171A">
+<title>Charge — Suivi Muscu</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --bg: #14171A;
+    --panel: #1D2124;
+    --panel-2: #24292C;
+    --line: #32383D;
+    --text: #ECEDEE;
+    --sub: #8A9199;
+    --amber: #F5A623;
+    --amber-dim: #7A5615;
+    --red: #E5484D;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text); font-family:'JetBrains Mono', monospace; overscroll-behavior-y: none;}
+  h1,h2,h3, .label-font{font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:0.04em;}
+
+  #app{max-width:520px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; padding-bottom:90px;}
+
+  header{padding:22px 18px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:10;}
+  header .eyebrow{font-size:11px; color:var(--amber); letter-spacing:0.15em; font-weight:600;}
+  header h1{font-size:26px; margin:2px 0 0; font-weight:700; display:flex; align-items:baseline; gap:10px;}
+  header h1 .sub{font-size:12px; color:var(--sub); font-family:'JetBrains Mono',monospace; text-transform:none; letter-spacing:0;}
+
+  nav.tabs{display:flex; gap:0; border-bottom:1px solid var(--line); background:var(--bg); position:sticky; top:73px; z-index:9;}
+  nav.tabs button{flex:1; background:none; border:none; color:var(--sub); font-family:'Oswald',sans-serif; text-transform:uppercase; font-size:13px; font-weight:600; letter-spacing:0.05em; padding:12px 4px; border-bottom:2px solid transparent; cursor:pointer;}
+  nav.tabs button.active{color:var(--amber); border-bottom-color:var(--amber);}
+
+  main{flex:1; padding:16px;}
+  .screen{display:none;}
+  .screen.active{display:block; animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:translateY(0)}}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:12px;}
+
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-family:'Oswald',sans-serif; font-size:11px; color:var(--sub); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px;}
+  select, input{width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:12px 10px; border-radius:7px; font-family:'JetBrains Mono',monospace; font-size:15px;}
+  select:focus, input:focus{outline:none; border-color:var(--amber);}
+  .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+
+  .newmachine{display:flex; gap:8px; margin-top:8px;}
+  .newmachine input{flex:1;}
+  .btn-mini{background:var(--panel-2); border:1px solid var(--line); color:var(--amber); border-radius:7px; padding:0 14px; font-family:'Oswald',sans-serif; font-weight:600; cursor:pointer;}
+
+  .btn-primary{width:100%; background:var(--amber); color:#1A1300; border:none; border-radius:8px; padding:14px; font-family:'Oswald',sans-serif; font-size:15px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; cursor:pointer; margin-top:4px;}
+  .btn-primary:active{transform:scale(0.98);}
+
+  .machine-list{display:flex; flex-direction:column; gap:8px;}
+  .machine-item{display:flex; justify-content:space-between; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer;}
+  .machine-item .name{font-family:'Oswald',sans-serif; font-weight:600; font-size:15px; text-transform:uppercase;}
+  .machine-item .meta{font-size:12px; color:var(--sub); margin-top:2px;}
+  .machine-item .pr{color:var(--amber); font-weight:700; font-size:16px; text-align:right;}
+  .machine-item .pr .u{font-size:10px; color:var(--sub); display:block; font-family:'Oswald',sans-serif; letter-spacing:0.05em;}
+
+  .empty{text-align:center; color:var(--sub); padding:40px 20px; font-size:13px; line-height:1.6;}
+
+  .history-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .history-row:last-child{border-bottom:none;}
+  .history-row .d{color:var(--sub);}
+  .history-row .v{font-weight:700;}
+  .history-row .del{color:var(--red); background:none; border:none; font-size:16px; cursor:pointer; padding:0 4px;}
+
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:14px;}
+  .stat{background:var(--panel-2); border-radius:8px; padding:10px; text-align:center;}
+  .stat .v{font-size:18px; font-weight:700; color:var(--amber);}
+  .stat .l{font-size:10px; color:var(--sub); font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.05em; margin-top:2px;}
+
+  .backbtn{background:none; border:none; color:var(--sub); font-family:'Oswald',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:12px; cursor:pointer; padding:4px 0;}
+
+  svg{width:100%; height:auto; display:block;}
+  .grid-line{stroke:var(--line); stroke-width:1;}
+  .chart-line{fill:none; stroke:var(--amber); stroke-width:2.5;}
+  .chart-dot{fill:var(--amber);}
+  .axis-label{fill:var(--sub); font-size:10px; font-family:'JetBrains Mono',monospace;}
+
+  .toast{position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--panel-2); border:1px solid var(--amber); color:var(--text); padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="eyebrow">Journal d'entraînement</div>
+    <h1>CHARGE <span class="sub" id="headerCount"></span></h1>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="log">Saisir</button>
+    <button data-tab="machines">Machines</button>
+    <button data-tab="detail" id="tabDetail" style="display:none;">Détail</button>
+  </nav>
+
+  <main>
+
+    <!-- SAISIE -->
+    <section class="screen active" id="screen-log">
+      <div class="card">
+        <div class="field">
+          <label>Machine</label>
+          <select id="selMachine"></select>
+        </div>
+        <div class="newmachine">
+          <input id="newMachineName" placeholder="Nouvelle machine…">
+          <button class="btn-mini" id="addMachineBtn">Ajouter</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row3">
+          <div class="field">
+            <label>Poids (kg)</label>
+            <input type="number" id="inpWeight" inputmode="decimal" step="0.5" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Séries</label>
+            <input type="number" id="inpSets" inputmode="numeric" placeholder="3">
+          </div>
+          <div class="field">
+            <label>Répét.</label>
+            <input type="number" id="inpReps" inputmode="numeric" placeholder="10">
+          </div>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="inpDate">
+        </div>
+        <button class="btn-primary" id="saveBtn">Enregistrer la série</button>
+      </div>
+
+      <div id="logHistoryCard" class="card" style="display:none;">
+        <h3 style="margin:0 0 8px; font-size:14px;">Dernières saisies — <span id="logHistName"></span></h3>
+        <div id="logHistory"></div>
+      </div>
+    </section>
+
+    <!-- LISTE MACHINES -->
+    <section class="screen" id="screen-machines">
+      <div class="machine-list" id="machineList"></div>
+      <div class="empty" id="machinesEmpty" style="display:none;">Aucune machine enregistrée.<br>Ajoute-en une depuis l'onglet Saisir.</div>
+    </section>
+
+    <!-- DETAIL MACHINE -->
+    <section class="screen" id="screen-detail">
+      <button class="backbtn" id="backBtn">← Retour aux machines</button>
+      <h2 id="detailTitle" style="margin:0 0 12px; font-size:20px;"></h2>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="v" id="statPR">—</div><div class="l">Record kg</div></div>
+        <div class="stat"><div class="v" id="statLast">—</div><div class="l">Dernière</div></div>
+        <div class="stat"><div class="v" id="statCount">—</div><div class="l">Séances</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px; font-size:13px; color:var(--sub);">Progression — charge max par séance</h3>
+        <div id="chartWrap"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px; font-size:14px;">Historique</h3>
+        <div id="detailHistory"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'charge_muscu_data_v1';
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {
+    machines: [
+      {id: 'm1', name: 'Pectoral fly'},
+      {id: 'm2', name: 'Lever poids banc'},
+      {id: 'm3', name: 'Lever banc incliné'},
+      {id: 'm4', name: 'Pullover haltère'}
+    ],
+    entries: []
+  };
+}
+function saveData(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+let state = loadData();
+let currentDetailMachineId = null;
+
+function uid(){ return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function fmtDate(s){
+  const d = new Date(s+'T00:00:00');
+  return d.toLocaleDateString('fr-FR', {day:'2-digit', month:'short'});
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+// ---- Tabs ----
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.id === 'tabDetail' && !currentDetailMachineId) return;
+    goToTab(btn.dataset.tab);
+  });
+});
+function goToTab(tab){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+}
+
+// ---- Machine select population ----
+function renderMachineSelect(){
+  const sel = document.getElementById('selMachine');
+  const prevVal = sel.value;
+  sel.innerHTML = '';
+  state.machines.forEach(m=>{
+    const opt = document.createElement('option');
+    opt.value = m.id; opt.textContent = m.name;
+    sel.appendChild(opt);
+  });
+  if(prevVal && state.machines.find(m=>m.id===prevVal)) sel.value = prevVal;
+  renderLogHistory();
+}
+
+document.getElementById('addMachineBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('newMachineName');
+  const name = input.value.trim();
+  if(!name) return;
+  const m = {id: uid(), name};
+  state.machines.push(m);
+  saveData();
+  input.value = '';
+  renderMachineSelect();
+  document.getElementById('selMachine').value = m.id;
+  renderMachineList();
+  showToast('Machine ajoutée');
+});
+
+document.getElementById('selMachine').addEventListener('change', renderLogHistory);
+
+function renderLogHistory(){
+  const sel = document.getElementById('selMachine');
+  const mid = sel.value;
+  const card = document.getElementById('logHistoryCard');
+  const wrap = document.getElementById('logHistory');
+  const machine = state.machines.find(m=>m.id===mid);
+  if(!machine){ card.style.display='none'; return; }
+  const entries = state.entries.filter(e=>e.machineId===mid).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  if(entries.length===0){ card.style.display='none'; return; }
+  card.style.display='block';
+  document.getElementById('logHistName').textContent = machine.name;
+  wrap.innerHTML = entries.map(e=>`
+    <div class="history-row">
+      <span class="d">${fmtDate(e.date)}</span>
+      <span class="v">${e.weight} kg × ${e.reps} × ${e.sets}</span>
+    </div>
+  `).join('');
+}
+
+// ---- Save entry ----
+document.getElementById('inpDate').value = todayStr();
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  const mid = document.getElementById('selMachine').value;
+  const weight = parseFloat(document.getElementById('inpWeight').value);
+  const sets = parseInt(document.getElementById('inpSets').value);
+  const reps = parseInt(document.getElementById('inpReps').value);
+  const date = document.getElementById('inpDate').value || todayStr();
+
+  if(!mid){ showToast('Choisis une machine'); return; }
+  if(isNaN(weight) || weight<=0){ showToast('Poids invalide'); return; }
+  if(isNaN(sets) || sets<=0){ showToast('Séries invalides'); return; }
+  if(isNaN(reps) || reps<=0){ showToast('Répétitions invalides'); return; }
+
+  state.entries.push({id: uid(), machineId: mid, weight, sets, reps, date});
+  saveData();
+
+  document.getElementById('inpWeight').value = '';
+  document.getElementById('inpSets').value = '';
+  document.getElementById('inpReps').value = '';
+  showToast('Série enregistrée');
+  renderLogHistory();
+  renderMachineList();
+  updateHeaderCount();
+});
+
+// ---- Machine list screen ----
+function renderMachineList(){
+  const listEl = document.getElementById('machineList');
+  const emptyEl = document.getElementById('machinesEmpty');
+  if(state.machines.length===0){
+    listEl.innerHTML=''; emptyEl.style.display='block'; return;
+  }
+  emptyEl.style.display='none';
+  listEl.innerHTML = state.machines.map(m=>{
+    const entries = state.entries.filter(e=>e.machineId===m.id);
+    const count = entries.length;
+    const pr = count ? Math.max(...entries.map(e=>e.weight)) : null;
+    const last = count ? entries.slice().sort((a,b)=>b.date.localeCompare(a.date))[0] : null;
+    return `
+      <div class="machine-item" data-id="${m.id}">
+        <div>
+          <div class="name">${m.name}</div>
+          <div class="meta">${count} séance${count>1?'s':''}${last? ' · dernière le '+fmtDate(last.date) : ''}</div>
+        </div>
+        <div class="pr">${pr!==null? pr : '—'}<span class="u">${pr!==null?'KG PR':''}</span></div>
+      </div>
+    `;
+  }).join('');
+  listEl.querySelectorAll('.machine-item').forEach(item=>{
+    item.addEventListener('click', ()=> openDetail(item.dataset.id));
+  });
+}
+
+// ---- Detail screen ----
+document.getElementById('backBtn').addEventListener('click', ()=>{
+  currentDetailMachineId = null;
+  document.getElementById('tabDetail').style.display = 'none';
+  goToTab('machines');
+});
+
+function openDetail(mid){
+  currentDetailMachineId = mid;
+  const machine = state.machines.find(m=>m.id===mid);
+  if(!machine) return;
+  document.getElementById('tabDetail').style.display = 'block';
+  document.getElementById('detailTitle').textContent = machine.name;
+
+  const entries = state.entries.filter(e=>e.machineId===mid).sort((a,b)=>a.date.localeCompare(b.date));
+
+  const pr = entries.length ? Math.max(...entries.map(e=>e.weight)) : null;
+  const last = entries.length ? entries[entries.length-1] : null;
+  document.getElementById('statPR').textContent = pr!==null ? pr : '—';
+  document.getElementById('statLast').textContent = last ? last.weight+'kg' : '—';
+  document.getElementById('statCount').textContent = entries.length;
+
+  renderChart(entries);
+  renderDetailHistory(mid, entries);
+
+  goToTab('detail');
+}
+
+function renderDetailHistory(mid, entries){
+  const wrap = document.getElementById('detailHistory');
+  const sorted = entries.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(sorted.length===0){ wrap.innerHTML = '<div class="empty">Aucune séance enregistrée.</div>'; return; }
+  wrap.innerHTML = sorted.map(e=>`
+    <div class="history-row">
+      <span class="d">${fmtDate(e.date)}</span>
+      <span class="v">${e.weight} kg × ${e.reps} × ${e.sets}</span>
+      <button class="del" data-id="${e.id}">✕</button>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.entries = state.entries.filter(e=>e.id!==btn.dataset.id);
+      saveData();
+      openDetail(mid);
+      renderMachineList();
+      updateHeaderCount();
+    });
+  });
+}
+
+// ---- Chart (max weight per session, per date) ----
+function renderChart(entries){
+  const wrap = document.getElementById('chartWrap');
+  if(entries.length===0){
+    wrap.innerHTML = '<div class="empty">Ajoute des séances pour voir la courbe.</div>';
+    return;
+  }
+  // group by date -> max weight that day
+  const byDate = {};
+  entries.forEach(e=>{
+    if(!byDate[e.date] || e.weight > byDate[e.date]) byDate[e.date] = e.weight;
+  });
+  const dates = Object.keys(byDate).sort();
+  const values = dates.map(d=>byDate[d]);
+
+  const W = 480, H = 220, padL = 34, padR = 12, padT = 16, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  const minV = Math.min(...values);
+  const maxV = Math.max(...values);
+  const range = (maxV - minV) || 1;
+  const yMin = Math.max(0, minV - range*0.15);
+  const yMax = maxV + range*0.15;
+
+  function x(i){ return dates.length===1 ? padL + plotW/2 : padL + (i/(dates.length-1))*plotW; }
+  function y(v){ return padT + plotH - ((v - yMin)/(yMax - yMin))*plotH; }
+
+  let gridLines = '';
+  const steps = 4;
+  for(let i=0;i<=steps;i++){
+    const gy = padT + (plotH/steps)*i;
+    const val = yMax - ((yMax-yMin)/steps)*i;
+    gridLines += `<line class="grid-line" x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}"/>`;
+    gridLines += `<text class="axis-label" x="4" y="${gy+3}">${val.toFixed(0)}</text>`;
+  }
+
+  let path = '';
+  values.forEach((v,i)=>{
+    const px = x(i), py = y(v);
+    path += (i===0 ? 'M' : 'L') + px + ' ' + py + ' ';
+  });
+
+  let dots = '';
+  let labels = '';
+  values.forEach((v,i)=>{
+    const px = x(i), py = y(v);
+    dots += `<circle class="chart-dot" cx="${px}" cy="${py}" r="3.5"/>`;
+    if(i===0 || i===values.length-1 || dates.length<=6){
+      labels += `<text class="axis-label" x="${px}" y="${H-8}" text-anchor="middle">${fmtDate(dates[i])}</text>`;
+    }
+  });
+
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+    ${gridLines}
+    <path class="chart-line" d="${path.trim()}"/>
+    ${dots}
+    ${labels}
+  </svg>`;
+}
+
+function updateHeaderCount(){
+  document.getElementById('headerCount').textContent = state.entries.length ? '· '+state.entries.length+' séries loggées' : '';
+}
+
+// ---- Init ----
+renderMachineSelect();
+renderMachineList();
+updateHeaderCount();
+</script>
+</body>
+</html>
